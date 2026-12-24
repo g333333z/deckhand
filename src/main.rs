@@ -8,6 +8,8 @@ mod config;
 mod input;
 mod runtime;
 mod server;
+#[cfg(windows)]
+mod winicon;
 
 use std::time::{Duration, Instant};
 
@@ -136,6 +138,8 @@ fn run() -> Result<()> {
         let shared = shared.clone();
         std::thread::Builder::new().name("deckhand-http".into()).spawn(move || server::serve(server, shared))?;
     }
+    #[cfg(windows)]
+    winicon::watch();
     if !hidden {
         open_window();
     }
