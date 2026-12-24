@@ -1,0 +1,6 @@
+/target
+/vendor/reprise-core/target
+/vendor/reprise-core/Cargo.lock
+# Screenshots taken while building; the README uses docs/ instead.
+/*.jpg
+/*.png

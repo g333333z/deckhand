@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deckhand</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#111318; --panel:#181b22; --panel2:#1f232c; --line:#2a2f3a; --text:#eef0f4; --muted:#9097a6; --dim:#646b7a;
+  --accent:#20e3d2; --accent-ink:#06201d; --danger:#ff6b6b; --radius:14px;
+  --setup:#20e3d2;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:210px 1fr 340px;grid-template-rows:56px 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line)}
+.brand{font-weight:650;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:9px}
+.brand i{width:20px;height:20px;border-radius:6px;background:radial-gradient(circle at 50% 50%,#fff 0 3px,transparent 3.5px),radial-gradient(circle at 50% 50%,transparent 0 5.5px,var(--accent) 6px 8px,transparent 8.5px),#1c1f27;display:inline-block}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:99px;background:var(--panel2);color:var(--muted);font-size:12.5px}
+.pill b{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pill.on b{background:#3ddc84;box-shadow:0 0 8px #3ddc8466}
+.grow{flex:1}
+.now{color:var(--muted);font-size:13px}
+.now strong{color:var(--text);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 12px}
+.btn:hover{border-color:#3a4150}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.btn.ghost{background:transparent}
+.btn.small{padding:3px 9px;font-size:12.5px;border-radius:8px}
+.btn.danger{color:var(--danger)}
+aside{border-right:1px solid var(--line);padding:14px 10px;overflow:auto}
+aside h3,.side h3{margin:4px 8px 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--dim);font-weight:600}
+.setup{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:10px;margin-bottom:2px}
+.setup:hover{background:var(--panel)}
+.setup.sel{background:var(--panel2)}
+.setup .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.setup .ico{position:relative;width:30px;height:30px;border-radius:8px;flex:none;background:radial-gradient(circle,var(--c) 0 5px,#ffffff10 6px);box-shadow:inset 0 0 0 1px #ffffff14;overflow:hidden}
+.setup .ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.setup .nm{flex:1;min-width:0}
+.setup .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setup .nm small{color:var(--dim);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setup .live{flex:none}
+.setup .live{font-size:10.5px;color:var(--accent);border:1px solid #20e3d244;border-radius:99px;padding:0 7px}
+main{overflow:auto;padding:22px 26px;display:flex;flex-direction:column;gap:18px}
+.title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.title-row h1{margin:0;font-size:22px;font-weight:650}
+.title-row .apps{color:var(--muted);font-size:13px}
+.hint{color:var(--muted);font-size:13px}
+.hint kbd{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 6px;font:inherit;font-size:12px}
+#board{position:absolute;top:0;transform-origin:0 0}
+.console{position:relative;min-height:420px;border-radius:16px;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:64px 64px}
+.nomods{color:var(--muted);padding:40px 10px;text-align:center}
+.mod{position:absolute;padding:3px;user-select:none;touch-action:none;--glow:var(--setup)}
+.mod.dragging{z-index:5;filter:drop-shadow(0 18px 22px #000b)}
+.shell{position:relative;width:100%;height:100%;border-radius:12px;padding:9px;cursor:grab;
+  background:repeating-linear-gradient(90deg,#ffffff12 0 1px,transparent 1px 3px),linear-gradient(160deg,#e6e7e9 0%,#c6c8cc 42%,#d8d9dc 68%,#b3b5b9 100%);
+  box-shadow:inset 0 1px 0 #ffffffd0,inset 0 -2px 0 #989ba0,0 3px 0 #85888d,0 10px 18px #000a}
+.mod.dragging .shell{cursor:grabbing}
+.tray{width:100%;height:100%;border-radius:9px;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:6px;
+  background:linear-gradient(180deg,#bcbec2,#d0d1d4 28%,#cdced1);
+  box-shadow:inset 0 3px 5px #0006,inset 0 -1px 0 #ffffffb0,inset 3px 0 4px #0002,inset -3px 0 4px #0002}
+.tools{position:absolute;top:-13px;right:12px;display:none;gap:4px;z-index:4;align-items:center}
+.mod:hover .tools,.mod.dragging .tools{display:flex}
+.tools span{background:#111318e6;color:#cfd3db;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid #2a2f3a}
+.tools button{background:#111318e6;color:#cfd3db;border:1px solid #2a2f3a;border-radius:99px;width:24px;height:22px;font-size:13px;line-height:1;cursor:pointer}
+.tools button:hover{color:#fff;border-color:var(--glow)}
+.ctl{background:none;border:0;padding:5px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px;cursor:pointer;min-width:0;transition:background .15s}
+.ctl:hover{background:#ffffff30}
+.ctl.sel{background:#ffffff45;box-shadow:0 0 0 2px #ffffffc0,0 0 0 4px var(--glow)}
+.ctl .lbl{font-size:10.5px;font-weight:650;color:#34373c;text-align:center;line-height:1.2;max-width:100px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 0 #ffffff80}
+.ctl .lbl small{display:block;font-weight:500;color:#5b5f66}
+.ctl .lbl.empty{color:#7a7e85;font-style:italic;font-weight:500}
+.mod.v .tray{padding:4px 6px}
+.mod.v .ctl{gap:4px;padding:3px 5px}
+.mod.v .lbl{-webkit-line-clamp:1;max-width:96px}
+.mod.v .lbl small{display:none}
+.mod.v .knob{transform:scale(.86);margin:-4px 0}
+/* dial: glowing collar around a black cap */
+.knob{position:relative;width:56px;height:56px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#18191c 0 19px,var(--glow) 21px 25px,#d9dadd 26px 27px,transparent 28px);
+  box-shadow:0 0 14px var(--glow),inset 0 0 6px #0004}
+.knob i{position:absolute;inset:9px;border-radius:50%;transform:translateY(-4px);
+  background:radial-gradient(circle at 42% 34%,#4a4c52,#141518 62%);box-shadow:0 4px 0 #060607,0 7px 8px #000a,inset 0 1px 0 #ffffff26}
+/* key: black cap sitting in a glowing well */
+.key{position:relative;width:58px;height:62px;border-radius:9px;flex:none;background:var(--glow);box-shadow:0 0 16px var(--glow),inset 0 0 0 2px #ffffff70}
+.key i{position:absolute;inset:4px 4px 9px;border-radius:7px;background:linear-gradient(#2e3034,#151619);box-shadow:inset 0 1px 0 #ffffff24,0 4px 0 #0a0a0b;
+  display:flex;align-items:center;justify-content:center;padding:4px;color:#c9ccd2;font:600 9.5px/1.15 "Segoe UI",sans-serif;text-align:center;overflow:hidden;font-style:normal}
+.split{display:flex;flex-direction:column;gap:0;border-radius:9px;background:var(--glow);box-shadow:0 0 16px var(--glow),inset 0 0 0 2px #ffffff70;padding:4px}
+.split .ctl{padding:2px;border-radius:7px}
+.split .key{width:84px;height:38px;background:none;box-shadow:none}
+.split .key i{inset:0 0 4px}
+/* screen */
+.lcd{position:relative;width:96px;height:96px;flex:none;background:#050506;border-radius:3px;box-shadow:0 0 0 6px #121316,0 0 0 7px #2a2c30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;text-align:center;
+  color:#fff;font:700 12px/1.1 Consolas,monospace;overflow:hidden}
+.lcd small{color:var(--glow);font-size:9.5px}
+button.lcd{border:0;cursor:pointer}
+.slides{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slide{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide button{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:0;background:#000c;color:#fff;font-size:13px;line-height:1;cursor:pointer;opacity:0}
+.slide:hover button{opacity:1}
+.slide.add{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:26px;cursor:pointer;border-style:dashed;background:transparent}
+.slide.add:hover{color:var(--text);border-color:var(--setup)}
+.lcd-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000b;color:#fff;font:600 11px "Segoe UI",sans-serif;opacity:0;transition:opacity .15s;z-index:2}
+.lcd:hover .lcd-hint{opacity:1}
+/* orbiter: glowing ring, knurled wheel, puck */
+.orb{position:relative;width:176px;height:176px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,transparent 0 78px,var(--glow) 80px 85px,#e3e4e6 86px 87px,transparent 88px);
+  box-shadow:0 0 26px var(--glow)}
+.orb .knurl{position:absolute;inset:13px;border-radius:50%;background:repeating-conic-gradient(#0d0e10 0 2.2deg,#3a3c41 2.2deg 4.4deg);box-shadow:inset 0 0 0 4px #0a0a0b,0 3px 6px #000a}
+.orb .puck{position:absolute;inset:34px;border-radius:50%;background:radial-gradient(circle at 44% 36%,#2b2d32,#0b0c0e 68%);box-shadow:0 0 0 5px #0b0c0e,0 6px 12px #000c,inset 0 1px 0 #ffffff1c}
+/* slider */
+.fader{position:relative;width:16px;height:84px;border-radius:8px;background:#141518;box-shadow:0 0 12px var(--glow),inset 0 0 0 2px var(--glow)}
+.fader i{position:absolute;left:-10px;right:-10px;top:30px;height:22px;border-radius:5px;background:linear-gradient(#2e3034,#151619);box-shadow:0 3px 0 #0a0a0b}
+.ctl.flash{animation:flash .7s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 var(--glow),0 0 30px var(--glow)}100%{box-shadow:0 0 0 18px transparent}}
+.screen{width:96px;height:96px;border-radius:10px;background:#000;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;text-align:center;padding:6px}
+.screen small{color:var(--setup);font-weight:500;font-size:10px}
+.side{border-left:1px solid var(--line);overflow:auto;padding:18px 18px 40px}
+.side .head{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.side h2{margin:0;font-size:17px;font-weight:650}
+.side .sub{color:var(--muted);font-size:12.5px;margin-bottom:16px}
+.slot{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+.slot .cap{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.slot .cap span{font-weight:600;font-size:13px}
+.slot .cap em{font-style:normal;color:var(--dim);font-size:12px}
+.field{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.field label{font-size:11.5px;color:var(--dim)}
+input[type=text],input[type=number],select{width:100%;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;outline:none}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--setup)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:4px 10px;font-size:12.5px}
+.seg button.on{background:var(--setup);color:#0b0d10;border-color:transparent;font-weight:600}
+.caps{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:32px}
+.cap-k{background:#2a2f3a;border:1px solid #3a4150;border-bottom-width:3px;border-radius:7px;padding:1px 8px;font-size:12.5px;font-weight:600}
+.rec{border:1px dashed var(--setup);color:var(--setup);border-radius:9px;padding:6px 10px;width:100%;text-align:center;background:transparent}
+.rec.on{background:#20e3d214;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.chip:hover{color:var(--text);border-color:#3a4150}
+.sens{display:flex;align-items:center;gap:10px}
+.sens input{flex:1;accent-color:var(--setup)}
+.muted{color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font-size:12.5px;display:flex;align-items:center;gap:4px}
+.tag button{border:0;background:transparent;color:var(--dim);padding:0 5px}
+.swatches{display:flex;gap:7px;flex-wrap:wrap}
+.swatches button{width:24px;height:24px;border-radius:50%;border:2px solid transparent}
+.swatches button.on{border-color:#fff}
+.swatches .follow{background:var(--setup);color:#000;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 2px #0006}
+.swatches .custom{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;overflow:hidden}
+.swatches .custom.on{border-color:#fff}
+.swatches .custom input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.empty-side{color:var(--muted);text-align:center;margin-top:60px;line-height:1.6}
+.empty-side .big{font-size:34px;margin-bottom:6px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><i></i>Deckhand</div>
+    <span class="pill" id="conn"><b></b><span>Looking for your console…</span></span>
+    <div class="grow"></div>
+    <span class="now" id="now"></span>
+    <button class="btn small" id="pauseBtn">Pause</button>
+  </header>
+
+  <aside>
+    <h3>Setups</h3>
+    <div id="setups"></div>
+    <button class="btn ghost small" id="addSetup" style="margin:8px 6px">+ New setup</button>
+  </aside>
+
+  <main>
+    <div class="title-row">
+      <h1 id="setupTitle"></h1>
+      <span class="apps" id="setupApps"></span>
+      <div class="grow"></div>
+      <button class="btn small" id="setupSettings">Setup settings</button>
+    </div>
+    <div class="hint">Click a control below, or just <kbd>turn or press it</kbd> on your console, to change what it does. Drag a module to arrange it like your desk; hover over it for <kbd>↻</kbd> to rotate. <a href="#" id="resetLayout" style="color:var(--muted)">Reset layout</a></div>
+    <div class="console" id="console"></div>
+  </main>
+
+  <section class="side" id="side"></section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const HDR={"Content-Type":"application/json","X-Deckhand":"1"};
+let config=null, state=null, current=null, selected=null, lastSeq=-1, recording=null, saveTimer=null;
+
+const api=async(path,method="GET",body)=>{
+  const r=await fetch(path,{method,headers:HDR,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),1600)}
+
+// ---------- what the actions mean ----------
+const MEDIA={volume_up:"Volume up",volume_down:"Volume down",mute:"Mute",play_pause:"Play / pause",next:"Next track",previous:"Previous track",stop:"Stop"};
+const SCROLL={up:"Scroll up",down:"Scroll down",left:"Scroll left",right:"Scroll right"};
+function describe(a){
+  if(!a||!a.type||a.type==="none") return "";
+  if(a.name) return a.name;
+  switch(a.type){
+    case "keys": return a.keys.join(" + ");
+    case "media": return MEDIA[a.key]||a.key;
+    case "scroll": return SCROLL[a.direction]+(a.amount>1?` ×${a.amount}`:"");
+    case "open": return "Open "+(a.target.split(/[\\/]/).pop()||a.target);
+    case "setup": return a.which==="previous"?"Previous setup":"Next setup";
+  }
+  return "";
+}
+const K=(name,combo)=>({name,type:"keys",keys:splitCombo(combo)});
+function splitCombo(c){const p=c.split("+").filter(Boolean);if(c.endsWith("++"))p.push("+");return p}
+const M=(name,key)=>({name,type:"media",key});
+const S=(name,direction)=>({name,type:"scroll",direction,amount:1});
+
+const COMMON=[K("Copy","Ctrl+C"),K("Paste","Ctrl+V"),K("Cut","Ctrl+X"),K("Undo","Ctrl+Z"),K("Redo","Ctrl+Y"),K("Save","Ctrl+S"),K("Select all","Ctrl+A"),K("Find","Ctrl+F"),M("Play / pause","play_pause"),M("Mute","mute"),K("Screenshot","Win+Shift+S"),K("Show desktop","Win+D"),K("Switch app","Alt+Tab")];
+const BY_APP={
+  premiere:[K("Play / pause","Space"),K("Cut at playhead","Ctrl+K"),K("Ripple delete","Shift+Delete"),K("Mark in","I"),K("Mark out","O"),K("Add marker","M"),K("Zoom to fit","\\"),K("Razor tool","C"),K("Selection tool","V"),K("Match frame","F"),K("Lift",";"),K("Extract","'"),K("Export","Ctrl+M"),K("Render","Enter")],
+  capcut:[K("Play / pause","Space"),K("Split","Ctrl+B"),K("Delete","Delete"),K("Add marker","M"),K("Duplicate","Ctrl+D"),K("Full screen preview","Ctrl+Shift+F"),K("Export","Ctrl+E")],
+  canva:[K("Duplicate","Ctrl+D"),K("Group","Ctrl+G"),K("Ungroup","Ctrl+Shift+G"),K("Copy style","Ctrl+Alt+C"),K("Paste style","Ctrl+Alt+V"),K("Add text","T"),K("Add rectangle","R"),K("Add line","L"),K("Add circle","C"),K("Bold","Ctrl+B"),K("Italic","Ctrl+I")]
+};
+const PAIRS_COMMON=[
+  ["Volume",M("Volume down","volume_down"),M("Volume up","volume_up")],
+  ["Scroll up / down",S("Scroll up","up"),S("Scroll down","down")],
+  ["Scroll left / right",S("Scroll left","left"),S("Scroll right","right")],
+  ["Undo / redo",K("Undo","Ctrl+Z"),K("Redo","Ctrl+Y")],
+  ["Zoom out / in",K("Zoom out","Ctrl+-"),K("Zoom in","Ctrl+=")],
+  ["Previous / next tab",K("Previous tab","Ctrl+Shift+Tab"),K("Next tab","Ctrl+Tab")],
+  ["Previous / next track",M("Previous track","previous"),M("Next track","next")],
+  ["Arrow left / right",K("Left","Left"),K("Right","Right")],
+  ["Arrow up / down",K("Up","Up"),K("Down","Down")],
+  ["Switch setup",{name:"Previous setup",type:"setup",which:"previous"},{name:"Next setup",type:"setup",which:"next"}],
+];
+const PAIRS_APP={
+  premiere:[["Frame by frame",K("Frame back","Left"),K("Frame forward","Right")],["5 frames",K("5 frames back","Shift+Left"),K("5 frames forward","Shift+Right")],["Edit points",K("Previous edit","Up"),K("Next edit","Down")],["Timeline zoom",K("Zoom out timeline","-"),K("Zoom in timeline","=")],["Undo / redo",K("Undo","Ctrl+Z"),K("Redo","Ctrl+Shift+Z")],["Shuttle",K("Shuttle back","J"),K("Shuttle forward","L")],["Nudge clip",K("Nudge clip left","Alt+Left"),K("Nudge clip right","Alt+Right")]],
+  capcut:[["Frame by frame",K("Frame back","Left"),K("Frame forward","Right")],["Jump",K("Jump back","Shift+Left"),K("Jump forward","Shift+Right")],["Clips",K("Previous clip","Up"),K("Next clip","Down")],["Timeline zoom",K("Zoom out timeline","Ctrl+-"),K("Zoom in timeline","Ctrl+=")],["Undo / redo",K("Undo","Ctrl+Z"),K("Redo","Ctrl+Shift+Z")]],
+  canva:[["Nudge left / right",K("Nudge left","Left"),K("Nudge right","Right")],["Nudge up / down",K("Nudge up","Up"),K("Nudge down","Down")],["Zoom",K("Zoom out","Ctrl+-"),K("Zoom in","Ctrl+=")],["Layer order",K("Send backward","Ctrl+["),K("Bring forward","Ctrl+]")]]
+};
+function appKind(setup){
+  const s=(setup.id+" "+setup.name+" "+(setup.apps||[]).join(" ")).toLowerCase();
+  if(s.includes("premiere")) return "premiere";
+  if(s.includes("capcut")) return "capcut";
+  if(s.includes("canva")) return "canva";
+  return null;
+}
+
+// ---------- the console picture ----------
+const MOD_NAMES={core:"Core",button3x:"Button module",dial3x:"Dial module",orbiter:"Orbiter",slider3x:"Slider module",button:"Button",dial:"Dial",slider:"Slider"};
+// Only the modules plugged in right now.
+function modules(){return (state&&state.modules)||[]}
+// A "widget" is what you click: a dial with its press, a key, the Orbiter.
+function widgetsOf(m){
+  const k=m.key;
+  switch(m.kind){
+    case "core": return [{id:k+".button1",ids:[k+".button1"],kind:"press",title:"Core · left button"},{id:k+".button2",ids:[k+".button2"],kind:"press",title:"Core · right button"}];
+    case "button3x": return [1,2,3].map(n=>({id:`${k}.button${n}`,ids:[`${k}.button${n}`],kind:"press",title:`${modName(m)} · key ${n}`}));
+    case "dial3x": return [1,2,3].map(n=>({id:`${k}.dial${n}`,ids:[`${k}.dial${n}`,`${k}.press${n}`],kind:"dial",title:`${modName(m)} · ${["left","middle","right"][n-1]} dial`}));
+    case "slider3x": return [1,2,3].map(n=>({id:`${k}.slider${n}`,ids:[`${k}.slider${n}`],kind:"tilt",title:`${modName(m)} · slider ${n}`}));
+    case "orbiter": return [{id:k,ids:[k+".ring",k+".x",k+".y"],kind:"orbiter",title:"Orbiter"}];
+    case "dial": return [{id:k+".dial",ids:[k+".dial",k+".press"],kind:"dial",title:modName(m)}];
+    case "button": return [{id:k+".button",ids:[k+".button"],kind:"press",title:modName(m)}];
+  }
+  return [];
+}
+function modName(m){const same=modules().filter(x=>x.kind===m.kind).length;return MOD_NAMES[m.kind]+(same>1?" "+(m.index+1):"")}
+function bind(id){return current.controls[id]||(current.controls[id]={a:{type:"none"},b:{type:"none"},step:1})}
+function peek(id){return current.controls[id]}
+
+// The picture is laid out on a grid of half-module cells.
+const G=64;
+// Footprint in cells when not rotated: [width, height].
+const FOOT={core:[2,4],button3x:[4,2],dial3x:[4,2],slider3x:[4,2],orbiter:[4,4],button:[2,2],dial:[2,2],slider:[2,2]};
+function footprint(m,rot){const [w,h]=FOOT[m.kind]||[2,2];return rot%180?[h,w]:[w,h]}
+// How the controls run inside a module for each rotation (a row turned 90° clockwise runs top to bottom).
+const FLOW={0:"row",90:"column",180:"row-reverse",270:"column-reverse"};
+const CORE_FLOW={0:"column",90:"row-reverse",180:"column-reverse",270:"row"};
+
+let scale=1;
+function renderConsole(){
+  const box=$("#console");box.innerHTML="";
+  const mods=modules();
+  if(!mods.length){box.style.height="";box.innerHTML=`<div class="nomods">${state&&state.connection==="connected"?"Reading your modules…":"Plug in your console and its modules will show up here."}</div>`;return}
+  const lay=config.layout||(config.layout={});
+  // Positions saved by the first version were in pixels: start those afresh.
+  if(Object.values(lay).some(p=>p.x>40||p.y>40)) for(const k of Object.keys(lay)) delete lay[k];
+  const board=document.createElement("div");board.id="board";box.appendChild(board);
+  const cols=Math.max(6,Math.floor((box.clientWidth||700)/G));
+  const taken=[];
+  const free=(x,y,w,h)=>taken.every(t=>x+w<=t.x||t.x+t.w<=x||y+h<=t.y||t.y+t.h<=y);
+  const placed=[];
+  for(const m of mods){const p=lay[m.key];if(p){const [w,h]=footprint(m,p.rot||0);taken.push({x:p.x,y:p.y,w,h});placed.push(m.key)}}
+  for(const m of mods){
+    const p=lay[m.key];const rot=p?p.rot||0:0;const [w,h]=footprint(m,rot);
+    let x=p?p.x:0,y=p?p.y:0;
+    if(!p){
+      // First free spot, scanning row by row.
+      search: for(y=0;;y+=2) for(x=0;x+w<=cols;x+=2) if(free(x,y,w,h)) break search;
+      taken.push({x,y,w,h});
+    }
+    board.appendChild(moduleEl(m,rot,x,y,w,h));
+  }
+  fitBoard();
+}
+
+function moduleEl(m,rot,x,y,w,h){
+  const el=document.createElement("div");el.className="mod"+(m.kind!=="core"&&rot%180?" v":"");el.dataset.key=m.key;
+  Object.assign(el.style,{left:x*G+"px",top:y*G+"px",width:w*G+"px",height:h*G+"px"});
+  el.innerHTML=`<div class="tools"><span>${esc(modName(m))}</span><button title="Rotate">↻</button></div><div class="shell"><div class="tray"></div></div>`;
+  el.querySelector(".tools button").onclick=e=>{e.stopPropagation();rotateModule(m,x,y)};
+  el.querySelector(".shell").onpointerdown=e=>startDrag(e,el,m);
+  const tray=el.querySelector(".tray");
+  if(m.kind==="core"){
+    tray.style.flexDirection=CORE_FLOW[rot];
+    tray.insertAdjacentHTML("beforeend",`<button class="lcd" title="Change the screen picture">${esc(current.name)}<small>Deckhand</small>${picTag(current.id)}<span class="lcd-hint">Change picture</span></button>`);
+    tray.querySelector(".lcd").onclick=e=>{e.stopPropagation();selected="settings";renderConsole();renderSide();$("#sFile").click()};
+    const split=document.createElement("div");split.className="split";split.style.flexDirection=CORE_FLOW[rot];
+    const coreLight=peek(m.key+".button1")?.color;if(coreLight)split.style.setProperty("--glow",coreLight);
+    for(const wd of widgetsOf(m)) split.appendChild(ctl(wd,keyFace(describe(peek(wd.id)?.a)),null,null));
+    tray.appendChild(split);
+  }else{
+    tray.style.flexDirection=FLOW[rot];
+    for(const wd of widgetsOf(m)){
+      if(wd.kind==="press"){tray.appendChild(ctl(wd,keyFace(describe(peek(wd.id)?.a)),null,null));continue}
+      let face,label;
+      if(wd.kind==="dial"){face=`<div class="knob"><i></i></div>`;const p=peek(wd.ids[1]);label=pairLabel(peek(wd.ids[0]))+(describe(p?.a)?`<small>press: ${esc(describe(p.a))}</small>`:"")}
+      else if(wd.kind==="orbiter"){face=`<div class="orb"><div class="knurl"></div><div class="puck"></div></div>`;label=pairLabel(peek(wd.ids[0]))}
+      else {face=`<div class="fader"><i></i></div>`;label=pairLabel(peek(wd.id))}
+      tray.appendChild(ctl(wd,face,label));
+    }
+  }
+  return el;
+}
+function keyFace(text){return `<div class="key"><i>${esc(text||"")}</i></div>`}
+
+// The console picture grows to fill the space it has (up to 2.5x), and
+// stays at its size while a module is being dragged.
+function fitBoard(keep){
+  const box=$("#console"),board=$("#board");if(!board)return;
+  let r=0,b=0;
+  board.querySelectorAll(".mod").forEach(el=>{r=Math.max(r,el.offsetLeft+el.offsetWidth);b=Math.max(b,el.offsetTop+el.offsetHeight)});
+  if(!keep){
+    const availW=box.clientWidth-8,availH=window.innerHeight-box.getBoundingClientRect().top-28;
+    scale=Math.max(0.6,Math.min(2.5,availW/r,availH/b));
+  }
+  board.style.transform=`scale(${scale})`;
+  board.style.left=Math.max(0,(box.clientWidth-r*scale)/2)+"px";
+  box.style.backgroundSize=`${G*scale}px ${G*scale}px`;
+  box.style.backgroundPosition=board.style.left+" 0";
+  box.style.height=Math.ceil((b+(keep?G:0))*scale+4)+"px";
+}
+window.addEventListener("resize",()=>fitBoard());
+// Saves where every module is shown now, so later changes keep the arrangement.
+function savePositions(){
+  const lay=config.layout||(config.layout={});
+  document.querySelectorAll("#console .mod").forEach(el=>{
+    const k=el.dataset.key;
+    lay[k]={x:Math.round(el.offsetLeft/G),y:Math.round(el.offsetTop/G),rot:(lay[k]&&lay[k].rot)||0};
+  });
+}
+function rotateModule(m){
+  savePositions();
+  const p=config.layout[m.key];p.rot=((p.rot||0)+90)%360;
+  changed(false);renderConsole();
+}
+function startDrag(e,el,m){
+  // Buttons (controls, the screen) keep their clicks; drag by the metal around them.
+  if(e.button!==0||e.target.closest("button")) return;
+  e.preventDefault();
+  savePositions();
+  const box=$("#console"),start={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop};
+  const room=Math.max(box.clientWidth/scale,el.offsetLeft+el.offsetWidth);
+  el.classList.add("dragging");el.setPointerCapture(e.pointerId);
+  const move=ev=>{
+    const snap=v=>Math.round(v/G)*G;
+    const l=Math.max(0,Math.min(Math.floor((room-el.offsetWidth)/G)*G,snap(start.l+(ev.clientX-start.x)/scale)));
+    const t=Math.max(0,snap(start.t+(ev.clientY-start.y)/scale));
+    el.style.left=l+"px";el.style.top=t+"px";fitBoard(true);
+  };
+  const up=()=>{
+    el.classList.remove("dragging");el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);
+    savePositions();changed(false);fitBoard();
+  };
+  el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);
+}
+function pairLabel(b){if(!b)return "";const a=describe(b.a),c=describe(b.b);if(!a&&!c)return "";return esc(a&&c?shortPair(a,c):(a||c))}
+function shortPair(a,c){
+  // "Frame back" + "Frame forward" reads better as "Frame back / forward".
+  const wa=a.split(" "),wc=c.split(" ");
+  if(wa.length>1&&wa[0]===wc[0]) return wa[0]+" "+wa.slice(1).join(" ")+" / "+wc.slice(1).join(" ");
+  return a+" / "+c;
+}
+// A clickable control. Keys carry their label on the cap; others get a caption.
+function ctl(w,face,html){
+  const b=document.createElement("button");b.className="ctl"+(selected&&selected.id===w.id?" sel":"");b.dataset.id=w.id;b.title=w.title;
+  const col=peek(w.ids[0])?.color;if(col&&!w.id.startsWith("core"))b.style.setProperty("--glow",col);
+  b.innerHTML=face+(html===null?"":`<div class="lbl ${html?"":"empty"}">${html||"Not set"}</div>`);
+  b.onclick=()=>{selected=w;renderConsole();renderSide()};
+  return b;
+}
+
+// ---------- the side panel ----------
+function renderSide(){
+  const side=$("#side");
+  if(selected==="settings") return renderSettings(side);
+  if(!selected){side.innerHTML=`<div class="empty-side"><div class="big"><span class="knob" style="display:inline-block;width:46px;height:46px"></span></div>Pick a control to set it up.<br><span class="muted">Tip: turning or pressing it on the console picks it too.</span></div>`;return}
+  const w=selected;
+  let html=`<div class="head"><h2>${esc(w.title)}</h2></div><div class="sub">In the <b>${esc(current.name)}</b> setup</div>`;
+  side.innerHTML=html;
+  const slots=[];
+  if(w.kind==="press") slots.push({id:w.ids[0],side:"a",cap:"Press"});
+  if(w.kind==="dial"){slots.push({pair:w.ids[0],cap:"Turn",left:"Turn left",right:"Turn right"});slots.push({id:w.ids[1],side:"a",cap:"Press the dial"})}
+  if(w.kind==="orbiter"){
+    slots.push({pair:w.ids[0],cap:"Spin the ring",left:"Spin left",right:"Spin right"});
+    slots.push({pair:w.ids[1],cap:"Tilt sideways",left:"Tilt left",right:"Tilt right",tilt:true});
+    slots.push({pair:w.ids[2],cap:"Tilt forward / back",left:"Tilt one way",right:"Tilt the other way",tilt:true});
+  }
+  if(w.kind==="tilt") slots.push({pair:w.ids[0],cap:"Move",left:"Down",right:"Up",tilt:true});
+  side.appendChild(lightSlot(w));
+  for(const s of slots) side.appendChild(s.pair?pairSlot(s):actionSlot(s.id,s.side,s.cap));
+}
+// The control's own light colour; "Setup colour" follows the setup.
+function lightSlot(w){
+  // The Core has one light for both its buttons: keep it on the first.
+  const id=w.id.startsWith("core")?w.id.replace(/\.button\d$/,".button1"):w.ids[0],own=peek(id)?.color||null;
+  const el=document.createElement("div");el.className="slot";
+  el.innerHTML=`<div class="cap"><span>Light</span><em>${w.kind==="orbiter"?"the ring around it":w.id.startsWith("core")?"the glow around both Core buttons":"the glow around it"}</em></div>
+  <div class="swatches"><button class="follow ${own?"":"on"}" title="Same as the setup">${own?"":"✓"}</button>${COLORS.map(c=>`<button data-c="${c}" class="${c===own?"on":""}" style="background:${c}"></button>`).join("")}
+  <label class="custom ${own&&!COLORS.includes(own)?"on":""}" title="Any colour" style="${own&&!COLORS.includes(own)?`background:${own}`:""}"><input type="color" value="${own||current.color||"#ffffff"}"></label></div>
+  <div class="muted" style="font-size:12px;margin-top:8px">${own?"":"Using the setup's colour. "}${w.kind==="dial"||w.kind==="orbiter"?"Turning it runs the light round the colours, then it settles back.":""}</div>`;
+  const set=c=>{const b=bind(id);if(c)b.color=c;else delete b.color;changed();renderConsole();renderSide()};
+  el.querySelector(".follow").onclick=()=>set(null);
+  el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>set(b.dataset.c));
+  el.querySelector("input[type=color]").onchange=e=>set(e.target.value);
+  return el;
+}
+function pairSlot(s){
+  const b=bind(s.pair);
+  const el=document.createElement("div");el.className="slot";
+  el.innerHTML=`<div class="cap"><span>${esc(s.cap)}</span></div><div class="field"><label>Quick picks</label><div class="chips"></div></div>`;
+  const chips=el.querySelector(".chips");
+  const kind=appKind(current);
+  for(const [label,a,c] of [...(PAIRS_APP[kind]||[]),...PAIRS_COMMON]){
+    const ch=document.createElement("button");ch.className="chip";ch.textContent=label;
+    ch.onclick=()=>{b.a=structuredClone(a);b.b=structuredClone(c);changed();renderSide()};
+    chips.appendChild(ch);
+  }
+  el.appendChild(actionEditor(b,"a",s.left));
+  el.appendChild(actionEditor(b,"b",s.right));
+  if(!s.tilt){
+    const sens=document.createElement("div");sens.className="field";
+    sens.innerHTML=`<label>How far to turn for each step</label><div class="sens"><span class="muted" style="font-size:12px">Less</span><input type="range" min="1" max="8" step="1"><span class="muted" style="font-size:12px">More</span></div>`;
+    const r=sens.querySelector("input");r.value=b.step||1;r.oninput=()=>{b.step=+r.value;changed()};
+    el.appendChild(sens);
+  }else{
+    const n=document.createElement("div");n.className="field";n.innerHTML=`<label>Tilt further to repeat faster.</label>`;el.appendChild(n);
+  }
+  return el;
+}
+function actionSlot(id,side,cap){
+  const b=bind(id);
+  const el=document.createElement("div");el.className="slot";
+  el.innerHTML=`<div class="cap"><span>${esc(cap)}</span></div>`;
+  const kind=appKind(current);
+  const f=document.createElement("div");f.className="field";f.innerHTML=`<label>Quick picks</label><div class="chips"></div>`;
+  const chips=f.querySelector(".chips");
+  for(const a of [...(BY_APP[kind]||[]),...COMMON]){
+    const ch=document.createElement("button");ch.className="chip";ch.textContent=a.name;
+    ch.onclick=()=>{b[side]=structuredClone(a);changed();renderSide()};chips.appendChild(ch);
+  }
+  el.appendChild(f);
+  el.appendChild(actionEditor(b,side,null));
+  return el;
+}
+const TYPES=[["keys","Shortcut"],["media","Media"],["scroll","Scroll"],["open","Open"],["setup","Setup"],["none","Nothing"]];
+function actionEditor(binding,side,caption){
+  const a=binding[side]||(binding[side]={type:"none"});
+  const el=document.createElement("div");el.style.marginTop="12px";
+  if(caption) el.innerHTML=`<div class="cap" style="margin-bottom:6px"><span style="font-size:12.5px">${esc(caption)}</span><em>${esc(describe(a))}</em></div>`;
+  const seg=document.createElement("div");seg.className="seg";
+  for(const [t,label] of TYPES){
+    const s=document.createElement("button");s.textContent=label;if(a.type===t)s.className="on";
+    s.onclick=()=>{
+      if(a.type===t) return;
+      const fresh={keys:{type:"keys",keys:[]},media:{type:"media",key:"play_pause"},scroll:{type:"scroll",direction:"down",amount:1},open:{type:"open",target:""},setup:{type:"setup",which:"next"},none:{type:"none"}}[t];
+      binding[side]=fresh;changed();renderSide();
+      if(t==="keys") setTimeout(()=>document.querySelector(`[data-rec="${side}"]`)?.click(),0);
+    };
+    seg.appendChild(s);
+  }
+  el.appendChild(seg);
+  const body=document.createElement("div");
+  if(a.type==="keys"){
+    body.innerHTML=`<div class="field"><div class="caps">${a.keys.map(k=>`<span class="cap-k">${esc(k)}</span>`).join("<span class='muted'>+</span>")||"<span class='muted'>No keys yet</span>"}</div><button class="rec" data-rec="${side}">Click, then press the keys</button></div>`;
+    const rec=body.querySelector(".rec");
+    rec.onclick=()=>startRecording(rec,keys=>{a.keys=keys;a.name="";changed();renderSide()});
+  }else if(a.type==="media"){
+    body.innerHTML=`<div class="field"><select>${Object.entries(MEDIA).map(([k,v])=>`<option value="${k}" ${a.key===k?"selected":""}>${v}</option>`).join("")}</select></div>`;
+    body.querySelector("select").onchange=e=>{a.key=e.target.value;a.name="";changed();renderSide()};
+  }else if(a.type==="scroll"){
+    body.innerHTML=`<div class="field"><div class="seg">${Object.entries(SCROLL).map(([k,v])=>`<button data-d="${k}" class="${a.direction===k?"on":""}">${v.replace("Scroll ","")}</button>`).join("")}</div></div>
+      <div class="field"><label>Notches per step</label><div class="sens"><input type="range" min="1" max="6" value="${a.amount||1}"><span class="muted">${a.amount||1}</span></div></div>`;
+    body.querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>{a.direction=x.dataset.d;a.name="";changed();renderSide()});
+    const r=body.querySelector("input[type=range]");r.oninput=()=>{a.amount=+r.value;r.nextElementSibling.textContent=r.value;changed()};
+  }else if(a.type==="open"){
+    body.innerHTML=`<div class="field"><input type="text" placeholder="An app, file, folder or website, e.g. https://canva.com" value="${esc(a.target)}"></div>`;
+    body.querySelector("input").oninput=e=>{a.target=e.target.value;changed(false)};
+  }else if(a.type==="setup"){
+    body.innerHTML=`<div class="field"><div class="seg"><button data-w="previous" class="${a.which==="previous"?"on":""}">Previous setup</button><button data-w="next" class="${a.which==="next"?"on":""}">Next setup</button></div></div>`;
+    body.querySelectorAll("[data-w]").forEach(x=>x.onclick=()=>{a.which=x.dataset.w;a.name="";changed();renderSide()});
+  }
+  if(a.type!=="none"){
+    const nm=document.createElement("div");nm.className="field";
+    nm.innerHTML=`<label>Name (shown on the console)</label><input type="text" placeholder="${esc(describe({...a,name:""}))}" value="${esc(a.name||"")}">`;
+    nm.querySelector("input").oninput=e=>{a.name=e.target.value;changed(false)};
+    body.appendChild(nm);
+  }
+  el.appendChild(body);
+  return el;
+}
+
+// ---------- recording a shortcut ----------
+const CODE_NAMES={Space:"Space",Enter:"Enter",NumpadEnter:"Enter",Tab:"Tab",Backspace:"Backspace",Delete:"Delete",Insert:"Insert",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown",ArrowLeft:"Left",ArrowRight:"Right",ArrowUp:"Up",ArrowDown:"Down",Equal:"=",Minus:"-",BracketLeft:"[",BracketRight:"]",Backslash:"\\",IntlBackslash:"\\",Semicolon:";",Quote:"'",Comma:",",Period:".",Slash:"/",Backquote:"`",CapsLock:"CapsLock",PrintScreen:"PrintScreen",NumpadAdd:"+",NumpadSubtract:"-"};
+function keyName(e){
+  if(/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
+  if(/^Digit\d$/.test(e.code)) return e.code.slice(5);
+  if(/^Numpad\d$/.test(e.code)) return "Num"+e.code.slice(6);
+  if(/^F\d{1,2}$/.test(e.code)) return e.code;
+  return CODE_NAMES[e.code]||null;
+}
+function startRecording(btn,done){
+  stopRecording();
+  btn.classList.add("on");btn.textContent="Press the keys now… (Esc to cancel)";
+  recording={btn,done};
+}
+function stopRecording(){if(recording){recording.btn.classList.remove("on");recording.btn.textContent="Click, then press the keys";recording=null}}
+window.addEventListener("keydown",e=>{
+  if(!recording) return;
+  e.preventDefault();e.stopPropagation();
+  if(e.code==="Escape"&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){stopRecording();return}
+  const k=keyName(e);if(!k) return; // a modifier on its own: wait for the main key
+  const keys=[];if(e.ctrlKey)keys.push("Ctrl");if(e.shiftKey)keys.push("Shift");if(e.altKey)keys.push("Alt");if(e.metaKey)keys.push("Win");keys.push(k);
+  const r=recording;stopRecording();r.done(keys);
+},true);
+
+// ---------- setup settings ----------
+const COLORS=["#ffffff","#20e3d2","#00c4cc","#3d8bff","#9b8cff","#ff5fa2","#ff6b6b","#ff9f43","#ffd43b","#3ddc84"];
+function renderSettings(side){
+  const s=current;const builtIn=["everywhere","premiere","capcut","canva"].includes(s.id);
+  side.innerHTML=`<div class="head"><h2>Setup settings</h2></div><div class="sub">${s.id==="everywhere"?"Used whenever no other setup matches the app in front.":"Turns on by itself when one of its apps is in front."}</div>
+  <div class="slot"><div class="field" style="margin-top:0"><label>Name</label><input type="text" id="sName" value="${esc(s.name)}"></div>
+  <div class="field"><label>Light colour</label><div class="swatches">${COLORS.map(c=>`<button data-c="${c}" class="${c===s.color?"on":""}" style="background:${c}"></button>`).join("")}</div></div></div>
+  ${s.id==="everywhere"?"":`<div class="slot"><div class="cap"><span>Turns on for these apps</span></div>
+  <div class="tags" id="sApps">${s.apps.map((a,i)=>`<span class="tag">${esc(a)}<button data-i="${i}" title="Remove">×</button></span>`).join("")||"<span class='muted' style='font-size:12.5px'>No apps yet</span>"}</div>
+  <div class="field"><label>Add an app you've used recently</label><select id="sRecent"><option value="">Choose…</option>${(state?.recent_programs||[]).filter(p=>!s.apps.includes(p)).map(p=>`<option>${esc(p)}</option>`).join("")}</select></div>
+  <div class="field"><label>…or for a web app, words in the window title</label><input type="text" id="sTitles" placeholder="e.g. Canva" value="${esc((s.titles||[]).join(", "))}"></div></div>`}
+  <div class="slot"><div class="cap"><span>Screen picture</span><em>shown on the console's screen</em></div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <div class="screen" style="position:relative;flex:none">${esc(s.name)}<small>Deckhand</small>${picTag(s.id)}</div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+      <button class="btn small" id="sPick">Choose a picture…</button>
+      <button class="btn small" id="sLetters">Make an icon from letters</button>
+      <button class="btn small danger" id="sNoPic">Remove picture</button>
+    </div>
+  </div>
+  <input type="file" accept="image/*" id="sFile" hidden>
+  <div class="field" id="sLetterBox" hidden><label>Up to 3 letters, on the setup's colour</label><div style="display:flex;gap:8px"><input type="text" maxlength="3" id="sLet" placeholder="${esc(initials(s.name))}"><button class="btn small primary" id="sLetGo">Use</button></div></div>
+  </div>
+  <div class="slot"><div class="cap"><span>Slideshow</span><em>pictures the screen cycles through</em></div>
+  <div class="slides">${(s.slides||[]).map((id,i)=>`<div class="slide"><img src="/api/image/${encodeURIComponent(id)}?v=${imgVer[id]||0}" alt=""><button data-i="${i}" title="Remove">×</button></div>`).join("")}
+    <button class="slide add" id="sSlideAdd" title="Add pictures">+</button></div>
+  <input type="file" accept="image/*" multiple id="sSlideFile" hidden>
+  <div class="field"><label>Change picture every</label><div style="display:flex;gap:8px;align-items:center"><input type="number" min="2" max="3600" id="sSlideSecs" value="${s.slide_secs||10}" style="width:90px"> seconds</div></div>
+  <div class="muted" style="font-size:12px;margin-top:6px">${(s.slides||[]).length?"While this setup is on, the console shows these in turn instead of the screen picture.":"Add two or more pictures to start a slideshow."}</div>
+  </div>
+  <div class="slot"><div class="cap"><span>Console</span></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="sFollow" ${config.follow_apps?"checked":""}> Switch setups with the app in front</label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="sMotion" ${config.light_motion!==false?"checked":""}> Lights run round the colours when you turn a dial</label>
+  <div class="field"><label>Light brightness</label><input type="range" id="sBright" min="5" max="100" value="${config.brightness}" style="accent-color:var(--setup)"></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${builtIn?`<button class="btn small" id="sReset">Reset to ready-made</button>`:""}<button class="btn small" id="sCopy">Duplicate</button>${s.id==="everywhere"?"":`<button class="btn small danger" id="sDelete">Delete setup</button>`}</div>`;
+  $("#sName").oninput=e=>{s.name=e.target.value;changed(false);renderList();$("#setupTitle").textContent=s.name};
+  side.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{s.color=b.dataset.c;changed();renderSettings(side)});
+  side.querySelectorAll("#sApps [data-i]").forEach(b=>b.onclick=()=>{s.apps.splice(+b.dataset.i,1);changed();renderSettings(side)});
+  $("#sRecent")&&($("#sRecent").onchange=e=>{if(e.target.value){s.apps.push(e.target.value);changed();renderSettings(side)}});
+  $("#sTitles")&&($("#sTitles").oninput=e=>{s.titles=e.target.value.split(",").map(x=>x.trim()).filter(Boolean);changed(false)});
+  $("#sSlideAdd").onclick=()=>$("#sSlideFile").click();
+  $("#sSlideFile").onchange=async e=>{
+    const files=[...e.target.files];if(!files.length)return;
+    s.slides=s.slides||[];toast(`Adding ${files.length} picture${files.length>1?"s":""}…`);
+    for(const [i,f] of files.entries()){
+      const id=`${s.id}-s${Date.now().toString(36)}${i}`;
+      try{await sendPicture(id,await fromFile(f));s.slides.push(id)}catch(err){toast("Couldn't use "+f.name)}
+    }
+    changed();renderSettings(side);
+  };
+  side.querySelectorAll(".slide button[data-i]").forEach(b=>b.onclick=async()=>{
+    const [id]=s.slides.splice(+b.dataset.i,1);changed();renderSettings(side);
+    api("/api/image/"+encodeURIComponent(id),"DELETE").catch(()=>{});
+  });
+  $("#sSlideSecs").onchange=e=>{s.slide_secs=Math.max(2,Math.min(3600,parseInt(e.target.value)||10));changed()};
+  $("#sPick").onclick=()=>$("#sFile").click();
+  $("#sFile").onchange=async e=>{const f=e.target.files[0];if(f){try{await setPicture(s.id,await fromFile(f))}catch(err){toast("Couldn't use that picture")}}};
+  $("#sLetters").onclick=()=>{$("#sLetterBox").hidden=false;$("#sLet").focus()};
+  $("#sLetGo").onclick=()=>setPicture(s.id,fromLetters($("#sLet").value||initials(s.name),s.color));
+  $("#sLet").onkeydown=e=>{if(e.key==="Enter")$("#sLetGo").click()};
+  $("#sNoPic").onclick=async()=>{await api("/api/image/"+s.id,"DELETE");imgVer[s.id]=Date.now();renderConsole();renderSettings(side);toast("Picture removed")};
+  $("#sMotion").onchange=e=>{config.light_motion=e.target.checked;changed()};
+  $("#sFollow").onchange=e=>{config.follow_apps=e.target.checked;changed(false)};
+  $("#sBright").onchange=e=>{config.brightness=+e.target.value;changed(false)};
+  $("#sReset")&&($("#sReset").onclick=async()=>{if(!confirm(`Put "${s.name}" back to how it came?`))return;await api("/api/defaults","POST",{id:s.id});await reload(s.id);toast("Reset")});
+  $("#sCopy").onclick=()=>{const c=structuredClone(s);c.id="setup-"+Date.now().toString(36);c.name=s.name+" copy";c.apps=[];c.titles=[];config.setups.push(c);select(c.id);changed()};
+  $("#sDelete")&&($("#sDelete").onclick=()=>{if(!confirm(`Delete "${s.name}"?`))return;config.setups=config.setups.filter(x=>x!==s);select("everywhere");changed()});
+}
+
+// ---------- screen pictures ----------
+const imgVer={};
+function picTag(id){return `<img src="/api/image/${encodeURIComponent(id)}?v=${imgVer[id]||0}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;border-radius:10px;object-fit:cover" alt="">`}
+function initials(name){const w=String(name).trim().split(/\s+/);return (w.length>1?w[0][0]+w[1][0]:String(name).slice(0,2)).replace(/^./,c=>c.toUpperCase())}
+function canvas240(){const c=document.createElement("canvas");c.width=c.height=240;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,240,240);return [c,g]}
+function fromFile(file){
+  return new Promise((ok,fail)=>{
+    const img=new Image();img.onload=()=>{
+      // Fill the square screen, cropping the long side.
+      const [c,g]=canvas240();const s=Math.max(240/img.width,240/img.height);
+      const w=img.width*s,h=img.height*s;g.imageSmoothingQuality="high";g.drawImage(img,(240-w)/2,(240-h)/2,w,h);
+      URL.revokeObjectURL(img.src);ok(c);
+    };img.onerror=fail;img.src=URL.createObjectURL(file);
+  });
+}
+function fromLetters(text,color){
+  const [c,g]=canvas240();g.fillStyle=color||"#20e3d2";g.fillRect(0,0,240,240);
+  const v=parseInt((color||"#20e3d2").slice(1),16),lum=(0.299*(v>>16&255)+0.587*(v>>8&255)+0.114*(v&255));
+  g.fillStyle=lum>150?"#0b0d10":"#ffffff";g.textAlign="center";g.textBaseline="middle";
+  const t=text.trim().slice(0,3);g.font=`700 ${t.length>2?92:t.length>1?120:150}px "Segoe UI Variable Display","Segoe UI",sans-serif`;
+  g.fillText(t,120,128);return c;
+}
+function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)}
+async function setPicture(id,c){
+  try{await sendPicture(id,c)}catch(e){toast("Couldn't set the picture: "+(e&&e.message||e))}
+}
+async function sendPicture(id,c){
+  const rgba=c.getContext("2d").getImageData(0,0,240,240).data;
+  await api("/api/image/"+encodeURIComponent(id),"PUT",{png:c.toDataURL("image/png").split(",")[1],rgba:b64(new Uint8Array(rgba.buffer))});
+  imgVer[id]=Date.now();renderConsole();if(selected==="settings")renderSettings($("#side"));toast("Picture set: it'll show on the console in a moment");
+}
+
+// ---------- setups list ----------
+let listSig="";
+function renderList(){
+  const box=$("#setups");
+  // Redraw only when something shown changed, so the icons aren't reloaded on every poll.
+  const sig=JSON.stringify([config.setups.map(s=>[s.id,s.name,s.color,s.apps[0],s.titles?.[0],imgVer[s.id]]),current?.id,state?.active]);
+  if(sig===listSig)return;listSig=sig;box.innerHTML="";
+  for(const s of config.setups){
+    const b=document.createElement("button");b.className="setup"+(s===current?" sel":"");
+    const live=state&&state.active===s.id;
+    b.innerHTML=`<span class="ico" style="--c:${esc(s.color)}"><img src="/api/image/${encodeURIComponent(s.id)}?v=${imgVer[s.id]||0}" alt="" onerror="this.remove()"></span><span class="nm"><div>${esc(s.name)}</div><small>${s.id==="everywhere"?"Any other app":esc((s.apps[0]||s.titles?.[0]||"No apps yet").replace(/\.exe$/i,""))}</small></span>${live?`<span class="live">on now</span>`:""}`;
+    b.onclick=()=>{select(s.id);api("/api/activate","POST",{id:s.id}).catch(()=>{})};
+    box.appendChild(b);
+  }
+}
+function select(id){
+  current=config.setups.find(s=>s.id===id)||config.setups[0];
+  document.documentElement.style.setProperty("--setup",current.color||"#20e3d2");
+  $("#setupTitle").textContent=current.name;
+  $("#setupApps").textContent=current.id==="everywhere"?"Used for every other app":(current.apps.map(a=>a.replace(/\.exe$/i,"")).concat(current.titles||[]).join(", ")||"Not linked to an app yet");
+  if(selected!=="settings"&&selected){const w=findWidget(selected.id);selected=w||null}
+  renderList();renderConsole();renderSide();
+}
+function findWidget(id){for(const m of modules())for(const w of widgetsOf(m))if(w.id===id||w.ids.includes(id))return w;return null}
+
+function changed(redraw=true){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{try{await api("/api/config","PUT",config);toast("Saved")}catch(e){toast("Could not save: "+e.message)}},350);
+  if(redraw){renderConsole();renderList()}
+}
+
+// ---------- live state ----------
+async function poll(){
+  try{
+    state=await api("/api/state");
+    const conn=$("#conn");
+    const on=state.connection==="connected";
+    conn.className="pill"+(on?" on":"");
+    conn.querySelector("span").textContent=on?`Console connected${state.firmware?" · firmware "+state.firmware:""}`:"Looking for your console… (is it plugged in?)";
+    $("#now").innerHTML=state.paused?`<strong>Paused</strong>`:`Using <strong>${esc(state.active_name)}</strong>`;
+    $("#pauseBtn").textContent=state.paused?"Resume":"Pause";
+    if(state.touch_seq!==lastSeq){
+      const first=lastSeq<0;lastSeq=state.touch_seq;
+      if(!first&&state.touched){
+        const w=findWidget(state.touched);
+        if(w){
+          if(document.hasFocus()&&!recording&&(selected==="settings"||!selected||selected.id!==w.id)){selected=w;renderConsole();renderSide()}
+          const el=document.querySelector(`.ctl[data-id="${CSS.escape(w.id)}"]`);
+          if(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}
+        }
+      }
+    }
+    if(modulesSig!==JSON.stringify(state.modules)){modulesSig=JSON.stringify(state.modules);renderConsole()}
+    renderList();
+  }catch(e){
+    $("#conn").className="pill";$("#conn").querySelector("span").textContent="Deckhand isn't running";
+  }
+  setTimeout(poll,220);
+}
+let modulesSig="";
+
+async function reload(keep){
+  config=await api("/api/config");
+  select(keep||current?.id||"everywhere");
+}
+$("#resetLayout").onclick=e=>{e.preventDefault();config.layout={};changed(false);renderConsole()};
+$("#setupSettings").onclick=()=>{selected="settings";renderConsole();renderSide()};
+$("#pauseBtn").onclick=()=>api("/api/pause","POST",{paused:!state?.paused});
+$("#addSetup").onclick=()=>{
+  const name=prompt("Name for the new setup (e.g. Photoshop):");if(!name)return;
+  const base=config.setups.find(s=>s.id==="everywhere");
+  const s={id:"setup-"+Date.now().toString(36),name,color:COLORS[(config.setups.length*3)%COLORS.length],apps:[],titles:[],controls:structuredClone(base?.controls||{})};
+  config.setups.push(s);select(s.id);selected="settings";renderSide();changed();
+  // Every new setup starts with a letters icon; change it any time.
+  setPicture(s.id,fromLetters(initials(name),s.color));
+};
+(async()=>{
+  await reload("everywhere");
+  try{state=await api("/api/state");select(state.active||"everywhere")}catch{}
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+[package]
+name = "deckhand"
+version = "0.1.0"
+edition = "2021"
+description = "A simple, friendly controller app for Monogram Creative Console hardware"
+license = "MIT"
+repository = "https://github.com/g333333z/deckhand"
+
+[[bin]]
+name = "deckhand"
+path = "src/main.rs"
+
+[dependencies]
+reprise-core = { path = "vendor/reprise-core" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = "0.12"
+base64 = "0.22"
+tray-icon = "0.21"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+[dev-dependencies]
+serialport = { version = "4", default-features = false }

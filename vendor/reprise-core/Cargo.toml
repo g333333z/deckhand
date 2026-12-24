@@ -1,0 +1,19 @@
+[package]
+name = "reprise-core"
+version = "1.0.1"
+edition = "2021"
+license = "MIT"
+authors = ["Contenu"]
+description = "Device protocol for the Monogram Core (vendored from github.com/rvanraamsdonk/reprise, MIT)"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rmpv = "1"
+serialport = { version = "4", default-features = false }
+midir = "0.10"
+font8x8 = { version = "0.3", default-features = false, features = ["unicode"] }
+
+[target.'cfg(windows)'.dependencies]
+libloading = "0.8"
