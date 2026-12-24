@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Deckhand's icon: a Creative Console seen from above, in 2D. Core and a
+       turned dial module down the left; buttons, dials and the Orbiter on the right. -->
+  <g fill="#d9dce2" stroke="#9aa0aa" stroke-width="0.8">
+    <rect x="10.1" y="2.6" width="13.8" height="28.8" rx="2.2"/>
+    <rect x="25.1" y="2.6" width="28.8" height="13.8" rx="2.2"/>
+    <rect x="25.1" y="17.6" width="28.8" height="13.8" rx="2.2"/>
+    <rect x="10.1" y="32.6" width="13.8" height="28.8" rx="2.2"/>
+    <rect x="25.1" y="32.6" width="28.8" height="28.8" rx="2.2"/>
+  </g>
+  <g fill="#1c1f26">
+    <rect x="11.8" y="4.3" width="10.4" height="10.4" rx="1.2"/>
+    <rect x="11.8" y="17.2" width="10.4" height="5.6" rx="1.4"/>
+    <rect x="11.8" y="24.3" width="10.4" height="5.6" rx="1.4"/>
+    <rect x="27.6" y="5.6" width="7.4" height="7.4" rx="1.4"/>
+    <rect x="35.8" y="5.6" width="7.4" height="7.4" rx="1.4"/>
+    <rect x="44" y="5.6" width="7.4" height="7.4" rx="1.4"/>
+    <circle cx="31.3" cy="24.5" r="3.7"/>
+    <circle cx="39.5" cy="24.5" r="3.7"/>
+    <circle cx="47.7" cy="24.5" r="3.7"/>
+    <circle cx="17" cy="39.2" r="3.7"/>
+    <circle cx="17" cy="47" r="3.7"/>
+    <circle cx="17" cy="54.8" r="3.7"/>
+  </g>
+  <circle cx="17" cy="9.5" r="3" fill="#20e3d2"/>
+  <circle cx="39.5" cy="47" r="11.2" fill="#20e3d2"/>
+  <circle cx="39.5" cy="47" r="9" fill="#1c1f26"/>
+  <circle cx="39.5" cy="47" r="5.6" fill="#2c3039"/>
+</svg>

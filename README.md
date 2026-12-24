@@ -55,7 +55,7 @@ The official Monogram Creator app kept failing to connect, crashing or losing se
 - Without a picture, the screen shows the setup name and what the button module's keys do.
 
 **Stays out of the way**
-- Lives in the system tray. From there you can open the window, pick a setup, turn auto-switching on or off, pause, or quit.
+- Runs in the background. Closing the window doesn't stop it: your console keeps working, and Deckhand stays in the system tray. From there you can open the window, pick a setup, turn auto-switching on or off, pause, or quit.
 - Pause stops all actions without unplugging. Controls don't fire while Deckhand's own window is in front, so you can test and pick them safely.
 - Only one copy runs at a time. Opening it again just brings the window up.
 - The settings window is a local page at `http://127.0.0.1:17650`, reachable only from your own PC, and opened as its own window with Microsoft Edge.

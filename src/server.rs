@@ -61,6 +61,10 @@ fn handle(shared: &Shared, mut request: Request) {
         (Method::Get, "/") | (Method::Get, "/index.html") => {
             reply(request, 200, "text/html; charset=utf-8", PAGE.as_bytes().to_vec())
         }
+        (Method::Get, "/icon.svg") => {
+            reply(request, 200, "image/svg+xml", include_bytes!("../ui/icon.svg").to_vec())
+        }
+        (Method::Get, "/icon.png") => reply(request, 200, "image/png", include_bytes!("../ui/icon.png").to_vec()),
         (Method::Get, "/api/state") => {
             let live = shared.live.lock().unwrap().clone();
             let paused = *shared.paused.lock().unwrap();

@@ -63,32 +63,9 @@ fn pump() {
     }
 }
 
-/// A 32x32 tray icon: a dial on a dark rounded square.
+/// The 32x32 tray icon: the console in 2D, drawn from ui/icon.svg.
 fn icon() -> Icon {
-    let mut rgba = vec![0u8; 32 * 32 * 4];
-    for y in 0..32 {
-        for x in 0..32 {
-            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-            // Rounded square, corner radius 7.
-            let cx = fx.clamp(7.0, 25.0);
-            let cy = fy.clamp(7.0, 25.0);
-            let inside = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt() <= 7.0;
-            if !inside {
-                continue;
-            }
-            let d = ((fx - 16.0).powi(2) + (fy - 16.0).powi(2)).sqrt();
-            let angle = (fy - 16.0).atan2(fx - 16.0);
-            let (r, g, b) = if (8.0..=11.0).contains(&d) {
-                (32, 227, 210)
-            } else if d < 4.0 || (d < 8.0 && (angle + 1.5708).abs() < 0.28) {
-                (255, 255, 255)
-            } else {
-                (24, 26, 33)
-            };
-            let i = (y * 32 + x) * 4;
-            rgba[i..i + 4].copy_from_slice(&[r, g, b, 255]);
-        }
-    }
+    let rgba = include_bytes!("../ui/icon32.rgba").to_vec();
     Icon::from_rgba(rgba, 32, 32).expect("icon size is valid")
 }
 
