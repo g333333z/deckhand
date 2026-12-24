@@ -2,7 +2,7 @@
 
 **Deckhand** is a simple, friendly replacement for the Monogram Creator software. It drives the **Monogram Creative Console** (formerly Palette Gear) directly over USB: the Core with its screen, the button and dial modules, and the Orbiter. Set what every key, dial and Orbiter move does in plain language, give each app its own setup, and Deckhand switches between them automatically as you change programs.
 
-![Deckhand showing a Monogram Creative Console with Core, button module, two dial modules and the Orbiter](docs/screenshot.jpg)
+![Deckhand's window: a Monogram Creative Console drawn with its Core, button module, two dial modules and the Orbiter, in a Premiere Pro setup, with the left dial's actions and light colour being edited](docs/editor.jpg)
 
 > Deckhand is an independent community project. It is not made by, endorsed by or affiliated with Monogram. "Monogram" and "Creative Console" are their trademarks, used here only to say which hardware Deckhand works with.
 
@@ -41,6 +41,8 @@ The official Monogram Creator app kept failing to connect, crashing or losing se
 - The window draws your console as it looks on your desk: brushed aluminium modules, keycaps, dials and the Orbiter, with each action printed on it.
 - Only modules that are actually plugged in are shown.
 - Drag modules and rotate them to match your own arrangement. The picture scales to fill the window.
+
+![Setup settings for CapCut: name, light colour, the apps it turns on for, its screen picture and slideshow](docs/setup-settings.jpg)
 
 **Lights**
 - Pick a light colour for the whole setup, or for each key, dial, the Orbiter ring and the Core buttons.
