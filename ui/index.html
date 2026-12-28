@@ -221,7 +221,7 @@ function describe(a){
     case "scroll": return SCROLL[a.direction]+(a.amount>1?` ×${a.amount}`:"");
     case "open": return "Open "+(a.target.split(/[\\/]/).pop()||a.target);
     case "setup": return a.which==="previous"?"Previous setup":"Next setup";
-    case "press": return "Press "+(a.button.split("|")[0]||"a button");
+    case "press": return "Press "+(a.button.split(/[|;]/).pop().trim()||"a button");
   }
   return "";
 }
@@ -522,7 +522,7 @@ function actionEditor(binding,side,caption){
     body.innerHTML=`<div class="field"><input type="text" placeholder="An app, file, folder or website, e.g. https://canva.com" value="${esc(a.target)}"></div>`;
     body.querySelector("input").oninput=e=>{a.target=e.target.value;changed(false)};
   }else if(a.type==="press"){
-    body.innerHTML=`<div class="field"><input type="text" placeholder="The button&#39;s name, e.g. Dictate|Stop dictation" value="${esc(a.button)}"><div class="muted" style="margin-top:6px;font-size:12px">Presses a button in the app in front, for buttons with no shortcut. Separate other names it may show with |.</div></div>`;
+    body.innerHTML=`<div class="field"><input type="text" placeholder="The button&#39;s name, e.g. Dictate|Stop dictation" value="${esc(a.button)}"><div class="muted" style="margin-top:6px;font-size:12px">Presses a button in the app in front, for buttons with no shortcut. Separate other names it may show with |, and buttons to press one after another with ;.</div></div>`;
     body.querySelector("input").oninput=e=>{a.button=e.target.value;changed(false)};
   }else if(a.type==="setup"){
     body.innerHTML=`<div class="field"><div class="seg"><button data-w="previous" class="${a.which==="previous"?"on":""}">Previous setup</button><button data-w="next" class="${a.which==="next"?"on":""}">Next setup</button></div></div>`;

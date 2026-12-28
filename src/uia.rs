@@ -11,17 +11,35 @@ use windows::Win32::UI::Accessibility::{
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 /// `names` is one or more button names separated by "|", for example
-/// "Dictate|Stop dictation". Names match from the start, ignoring case.
+/// "Dictate|Stop dictation". Names match whole, ignoring case; a name ending
+/// in "*" matches any name that starts with it. Disabled buttons are skipped.
+/// Steps separated by ";" run in turn ("Stop dictation; Send"); a step with
+/// no matching button is skipped.
 /// Earlier names win over later ones ("End call|Talk to Claude" ends a call
 /// when there is one, else starts one). Among buttons of the same name, the
 /// one nearest the text cursor wins, so the chat you are in gets it.
 pub fn press(names: &str) -> bool {
-    let wanted: Vec<String> =
-        names.split('|').map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).collect();
-    if wanted.is_empty() {
-        return false;
+    let mut any = false;
+    for (i, step) in names.split(';').enumerate() {
+        let wanted: Vec<String> =
+            step.split('|').map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).collect();
+        if wanted.is_empty() {
+            continue;
+        }
+        if i > 0 && any {
+            // Let the app catch up, for example finish typing dictated words.
+            std::thread::sleep(std::time::Duration::from_millis(700));
+        }
+        any |= unsafe { press_inner(&wanted).unwrap_or(false) };
     }
-    unsafe { press_inner(&wanted).unwrap_or(false) }
+    any
+}
+
+fn matches(name: &str, wanted: &str) -> bool {
+    match wanted.strip_suffix('*') {
+        Some(start) => name.starts_with(start),
+        None => name == wanted,
+    }
 }
 
 unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
@@ -37,12 +55,15 @@ unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
     let mut best: Option<((usize, i64), IUIAutomationElement)> = None;
     for i in 0..all.Length()? {
         let el = all.GetElement(i)?;
-        if el.CurrentControlType()? != UIA_ButtonControlTypeId || el.CurrentIsOffscreen()?.as_bool() {
+        if el.CurrentControlType()? != UIA_ButtonControlTypeId
+            || el.CurrentIsOffscreen()?.as_bool()
+            || !el.CurrentIsEnabled()?.as_bool()
+        {
             continue;
         }
         let name: BSTR = el.CurrentName()?;
         let name = name.to_string().to_lowercase();
-        let Some(rank) = wanted.iter().position(|w| name.starts_with(w.as_str())) else {
+        let Some(rank) = wanted.iter().position(|w| matches(&name, w)) else {
             continue;
         };
         let r = el.CurrentBoundingRectangle()?;
@@ -67,4 +88,16 @@ unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
         return Ok(true);
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matches;
+
+    #[test]
+    fn names_match_whole_unless_starred() {
+        assert!(matches("send", "send"));
+        assert!(!matches("send feedback", "send"));
+        assert!(matches("stop dictation", "stop*"));
+    }
 }
