@@ -12,8 +12,9 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 /// `names` is one or more button names separated by "|", for example
 /// "Dictate|Stop dictation". Names match from the start, ignoring case.
-/// When several buttons match, the one nearest the text cursor wins, so the
-/// chat you are typing in is the one that gets it.
+/// Earlier names win over later ones ("End call|Talk to Claude" ends a call
+/// when there is one, else starts one). Among buttons of the same name, the
+/// one nearest the text cursor wins, so the chat you are in gets it.
 pub fn press(names: &str) -> bool {
     let wanted: Vec<String> =
         names.split('|').map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).collect();
@@ -33,7 +34,7 @@ unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
     let focus = uia.GetFocusedElement().and_then(|f| f.CurrentBoundingRectangle()).ok();
     let focus_at = focus.map(|r| ((r.left + r.right) / 2, (r.top + r.bottom) / 2));
 
-    let mut best: Option<(i64, IUIAutomationElement)> = None;
+    let mut best: Option<((usize, i64), IUIAutomationElement)> = None;
     for i in 0..all.Length()? {
         let el = all.GetElement(i)?;
         if el.CurrentControlType()? != UIA_ButtonControlTypeId || el.CurrentIsOffscreen()?.as_bool() {
@@ -41,9 +42,9 @@ unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
         }
         let name: BSTR = el.CurrentName()?;
         let name = name.to_string().to_lowercase();
-        if !wanted.iter().any(|w| name.starts_with(w.as_str())) {
+        let Some(rank) = wanted.iter().position(|w| name.starts_with(w.as_str())) else {
             continue;
-        }
+        };
         let r = el.CurrentBoundingRectangle()?;
         let distance = match focus_at {
             Some((x, y)) => {
@@ -52,8 +53,8 @@ unsafe fn press_inner(wanted: &[String]) -> windows::core::Result<bool> {
             }
             None => 0,
         };
-        if best.as_ref().map_or(true, |(d, _)| distance < *d) {
-            best = Some((distance, el));
+        if best.as_ref().map_or(true, |(d, _)| (rank, distance) < *d) {
+            best = Some(((rank, distance), el));
         }
     }
     let Some((_, el)) = best else { return Ok(false) };
