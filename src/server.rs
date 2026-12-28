@@ -12,6 +12,14 @@ use crate::config::{self, Config};
 use crate::runtime::Shared;
 
 pub const PORT: u16 = 17650;
+static BOOT: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+
+/// Changes each time Deckhand starts.
+fn boot() -> u64 {
+    *BOOT.get_or_init(|| {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    })
+}
 const PAGE: &str = include_str!("../ui/index.html");
 
 pub fn bind() -> Result<Server> {
@@ -51,15 +59,17 @@ fn handle(shared: &Shared, mut request: Request) {
     let method = request.method().clone();
     let url = request.url().split('?').next().unwrap_or("/").to_owned();
     // Changes need a header that other web pages cannot send without asking.
-    if method != Method::Get && header(&request, "X-Deckhand").as_deref() != Some("1") {
-        return reply(request, 403, "text/plain", b"forbidden".to_vec());
+    // Changes only come from a window this run of Deckhand served. A window
+    // left open from before a restart holds old settings and must reload first.
+    if method != Method::Get && header(&request, "X-Deckhand").as_deref() != Some(boot().to_string().as_str()) {
+        return reply(request, 409, "text/plain", b"reload".to_vec());
     }
     let mut body = String::new();
     let _ = request.as_reader().take(4 << 20).read_to_string(&mut body);
 
     match (method, url.as_str()) {
         (Method::Get, "/") | (Method::Get, "/index.html") => {
-            reply(request, 200, "text/html; charset=utf-8", PAGE.as_bytes().to_vec())
+            reply(request, 200, "text/html; charset=utf-8", PAGE.replace("__BOOT__", &boot().to_string()).into_bytes())
         }
         (Method::Get, "/icon.svg") => {
             reply(request, 200, "image/svg+xml", include_bytes!("../ui/icon.svg").to_vec())
@@ -70,6 +80,8 @@ fn handle(shared: &Shared, mut request: Request) {
             let paused = *shared.paused.lock().unwrap();
             let mut value = serde_json::to_value(live).unwrap_or_default();
             value["paused"] = json!(paused);
+            // Changes each time Deckhand starts, so an open window knows to reload.
+            value["boot"] = json!(boot());
             json_reply(request, 200, value)
         }
         (Method::Get, "/api/config") => {

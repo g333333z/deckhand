@@ -196,11 +196,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div class="toast" id="toast"></div>
 
 <script>
-const HDR={"Content-Type":"application/json","X-Deckhand":"1"};
+const HDR={"Content-Type":"application/json","X-Deckhand":"__BOOT__"};
 let config=null, state=null, current=null, selected=null, lastSeq=-1, recording=null, saveTimer=null;
 
 const api=async(path,method="GET",body)=>{
   const r=await fetch(path,{method,headers:HDR,body:body===undefined?undefined:JSON.stringify(body)});
+  if(r.status===409){location.reload();throw new Error("Deckhand restarted: reloading")}
   if(!r.ok) throw new Error(await r.text());
   return r.json();
 };
@@ -693,6 +694,9 @@ function changed(redraw=true){
 async function poll(){
   try{
     state=await api("/api/state");
+    // Deckhand restarted (or this window was opened before it started): load afresh.
+    if(state.boot&&String(state.boot)!==HDR["X-Deckhand"]){location.reload();return}
+    bootSeen=bootSeen||state.boot;
     const conn=$("#conn");
     const on=state.connection==="connected";
     conn.className="pill"+(on?" on":"");
@@ -717,7 +721,7 @@ async function poll(){
   }
   setTimeout(poll,220);
 }
-let modulesSig="";
+let modulesSig="",bootSeen=0;
 
 async function reload(keep){
   config=await api("/api/config");
@@ -735,7 +739,8 @@ $("#addSetup").onclick=()=>{
   setPicture(s.id,fromLetters(initials(name),s.color));
 };
 (async()=>{
-  await reload("everywhere");
+  // Windows can reopen this window before Deckhand has started: wait for it.
+  for(;;){try{await reload("everywhere");break}catch{$("#conn").querySelector("span").textContent="Waiting for Deckhand to start…";await new Promise(r=>setTimeout(r,1000))}}
   try{state=await api("/api/state");select(state.active||"everywhere")}catch{}
   poll();
 })();

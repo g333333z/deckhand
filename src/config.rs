@@ -162,8 +162,21 @@ fn stem(name: &str) -> String {
     name.strip_suffix(".exe").map(str::to_owned).unwrap_or(name)
 }
 
+/// The settings folder, %APPDATA%\Deckhand. Started from somewhere without
+/// the usual environment, Deckhand still finds the same folder through the
+/// user's profile, so it never starts over with blank settings.
 pub fn dir() -> PathBuf {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = std::env::var_os("APPDATA")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("AppData").join("Roaming")))
+        .or_else(|| {
+            std::env::current_exe().ok().and_then(|exe| {
+                // %LOCALAPPDATA%\Programs\Deckhand\deckhand.exe -> %USERPROFILE%\AppData\Roaming
+                exe.ancestors().nth(4).map(|appdata| appdata.join("Roaming"))
+            })
+        })
+        .unwrap_or_else(std::env::temp_dir);
     base.join("Deckhand")
 }
 
@@ -195,7 +208,13 @@ fn path() -> PathBuf {
 
 pub fn load() -> Config {
     let text = std::fs::read_to_string(path()).ok();
-    let mut config = text.and_then(|t| serde_json::from_str::<Config>(&t).ok()).unwrap_or_else(defaults);
+    let parsed = text.as_deref().map(serde_json::from_str::<Config>);
+    if let Some(Err(_)) = parsed {
+        // Keep a copy of settings we can't read, so starting fresh never loses them.
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let _ = std::fs::copy(path(), dir().join(format!("config.unreadable-{stamp}.json")));
+    }
+    let mut config = parsed.and_then(Result::ok).unwrap_or_else(defaults);
     if config.setup(EVERYWHERE).is_none() {
         config.setups.insert(0, defaults().setups.remove(0));
     }
