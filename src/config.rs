@@ -35,6 +35,8 @@ pub enum What {
     Open { target: String },
     /// next or previous setup.
     Setup { which: String },
+    /// Press a button in the app in front, by its name ("Dictate|Stop dictation").
+    Press { button: String },
 }
 
 fn one() -> i32 {

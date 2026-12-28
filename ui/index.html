@@ -221,6 +221,7 @@ function describe(a){
     case "scroll": return SCROLL[a.direction]+(a.amount>1?` ×${a.amount}`:"");
     case "open": return "Open "+(a.target.split(/[\\/]/).pop()||a.target);
     case "setup": return a.which==="previous"?"Previous setup":"Next setup";
+    case "press": return "Press "+(a.button.split("|")[0]||"a button");
   }
   return "";
 }
@@ -487,7 +488,7 @@ function actionSlot(id,side,cap){
   el.appendChild(actionEditor(b,side,null));
   return el;
 }
-const TYPES=[["keys","Shortcut"],["media","Media"],["scroll","Scroll"],["open","Open"],["setup","Setup"],["none","Nothing"]];
+const TYPES=[["keys","Shortcut"],["media","Media"],["scroll","Scroll"],["open","Open"],["setup","Setup"],["press","App button"],["none","Nothing"]];
 function actionEditor(binding,side,caption){
   const a=binding[side]||(binding[side]={type:"none"});
   const el=document.createElement("div");el.style.marginTop="12px";
@@ -497,7 +498,7 @@ function actionEditor(binding,side,caption){
     const s=document.createElement("button");s.textContent=label;if(a.type===t)s.className="on";
     s.onclick=()=>{
       if(a.type===t) return;
-      const fresh={keys:{type:"keys",keys:[]},media:{type:"media",key:"play_pause"},scroll:{type:"scroll",direction:"down",amount:1},open:{type:"open",target:""},setup:{type:"setup",which:"next"},none:{type:"none"}}[t];
+      const fresh={keys:{type:"keys",keys:[]},media:{type:"media",key:"play_pause"},scroll:{type:"scroll",direction:"down",amount:1},open:{type:"open",target:""},setup:{type:"setup",which:"next"},press:{type:"press",button:""},none:{type:"none"}}[t];
       binding[side]=fresh;changed();renderSide();
       if(t==="keys") setTimeout(()=>document.querySelector(`[data-rec="${side}"]`)?.click(),0);
     };
@@ -520,6 +521,9 @@ function actionEditor(binding,side,caption){
   }else if(a.type==="open"){
     body.innerHTML=`<div class="field"><input type="text" placeholder="An app, file, folder or website, e.g. https://canva.com" value="${esc(a.target)}"></div>`;
     body.querySelector("input").oninput=e=>{a.target=e.target.value;changed(false)};
+  }else if(a.type==="press"){
+    body.innerHTML=`<div class="field"><input type="text" placeholder="The button&#39;s name, e.g. Dictate|Stop dictation" value="${esc(a.button)}"><div class="muted" style="margin-top:6px;font-size:12px">Presses a button in the app in front, for buttons with no shortcut. Separate other names it may show with |.</div></div>`;
+    body.querySelector("input").oninput=e=>{a.button=e.target.value;changed(false)};
   }else if(a.type==="setup"){
     body.innerHTML=`<div class="field"><div class="seg"><button data-w="previous" class="${a.which==="previous"?"on":""}">Previous setup</button><button data-w="next" class="${a.which==="next"?"on":""}">Next setup</button></div></div>`;
     body.querySelectorAll("[data-w]").forEach(x=>x.onclick=()=>{a.which=x.dataset.w;a.name="";changed();renderSide()});

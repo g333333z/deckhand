@@ -30,6 +30,7 @@ The official Monogram Creator app kept failing to connect, crashing or losing se
   - **scrolling**: up, down, left or right;
   - **open** an app, file, folder or web address;
   - **switch setup**;
+  - **press an app's own button** by its name, for buttons with no keyboard shortcut (for example "Dictate" in the Claude app, so one key starts and stops dictation in the chat you're in);
   - nothing.
 - Quick-pick chips for common actions and for each supported app's own shortcuts.
 - Dial sensitivity: choose how far to turn for each step.

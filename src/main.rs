@@ -9,6 +9,8 @@ mod input;
 mod runtime;
 mod server;
 #[cfg(windows)]
+mod uia;
+#[cfg(windows)]
 mod winicon;
 
 use std::time::{Duration, Instant};

@@ -177,6 +177,9 @@ pub fn perform(what: &What) {
                 win::open(target.trim());
             }
         }
+        What::Press { button } => {
+            crate::uia::press(button);
+        }
         What::Setup { .. } | What::None => {}
     }
     #[cfg(not(windows))]
